@@ -1,0 +1,355 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <title>スマスロ ハナビ設定解析ツール（添付→反映テスト 安定版）</title>
+  <style>
+    :root{
+      --bg:#0B1020; --bg2:#070B16; --card:#121A33; --text:#EAF0FF; --muted:#A9B4D0;
+      --line:rgba(255,255,255,.10); --accent:#4FD1C5; --shadow:0 10px 30px rgba(0,0,0,.35);
+      --r:18px; --good:#38A169; --warn:#D69E2E;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Sans JP","Hiragino Sans","Yu Gothic",sans-serif;
+      background: radial-gradient(1200px 600px at 20% -10%, rgba(79,209,197,.12), transparent 60%),
+                  radial-gradient(900px 500px at 120% 10%, rgba(109,158,255,.10), transparent 55%),
+                  linear-gradient(180deg,var(--bg),var(--bg2));
+      color:var(--text);
+      min-height:100vh;
+    }
+    .topbar{
+      position:sticky;top:0;z-index:10;
+      padding:14px 12px;
+      backdrop-filter: blur(12px);
+      background: rgba(11,16,32,.72);
+      border-bottom:1px solid var(--line);
+      display:flex;align-items:center;justify-content:space-between;gap:10px;
+    }
+    .appname{font-size:15px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:72vw}
+    .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+    .pill{padding:6px 10px;border-radius:999px;border:1px solid var(--line);background: rgba(255,255,255,.04);font-size:12px}
+
+    .wrap{max-width:980px;margin:0 auto;padding:18px 14px 140px}
+    .grid{display:grid;gap:12px;grid-template-columns:1fr}
+    @media (min-width:860px){ .grid{grid-template-columns:1.15fr .85fr;} }
+
+    .card{
+      background: linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.03));
+      border:1px solid var(--line);border-radius:var(--r);
+      box-shadow:var(--shadow);overflow:hidden;
+    }
+    .hd{padding:14px 14px 10px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:10px}
+    .hd h2{margin:0;font-size:14px;color:var(--muted);font-weight:800}
+    .bd{padding:14px}
+
+    .btn{
+      border-radius:14px;border:1px solid var(--line);
+      background: rgba(255,255,255,.06);
+      padding:12px 12px;color:var(--text);font-weight:900;
+      cursor:pointer; display:inline-flex; align-items:center; justify-content:center;
+      text-decoration:none;
+    }
+    .btn.primary{background: rgba(79,209,197,.16);border-color: rgba(79,209,197,.35)}
+    .btn:active{transform: translateY(1px)}
+    .btn.disabled{opacity:.45;cursor:not-allowed}
+    .helper{font-size:12px;color:var(--muted);line-height:1.6;margin-top:8px}
+
+    .note{
+      margin-top:10px;
+      padding:10px 12px;border-radius:14px;
+      border:1px solid rgba(214,158,46,.35);
+      background: rgba(214,158,46,.12);
+      color:#FFF6D6;font-size:12px;line-height:1.6
+    }
+    .bar{
+      padding:10px 12px;border-radius:14px;font-size:12px;line-height:1.6;
+      border:1px solid rgba(214,158,46,.35);
+      background: rgba(214,158,46,.12);
+      color:#FFF6D6;
+      display:none;
+    }
+    .bar.ok{
+      border-color: rgba(56,161,105,.35);
+      background: rgba(56,161,105,.12);
+      color:#DFFFEA;
+    }
+
+    .slots{display:grid;gap:10px;margin-top:12px}
+    .slot{border:1px solid var(--line);border-radius:16px;overflow:hidden;background: rgba(0,0,0,.18)}
+    .slotHead{
+      padding:10px 12px;border-bottom:1px solid var(--line);
+      display:flex;justify-content:space-between;gap:10px;align-items:center;
+    }
+    .slotHead b{font-size:12px}
+    .slotHead small{color:var(--muted);font-size:11px}
+    .tag{
+      font-size:11px;padding:6px 9px;border-radius:999px;border:1px solid var(--line);
+      background: rgba(255,255,255,.04);color:var(--muted);
+    }
+    .tag.good{color:#DFFFEA;border-color:rgba(56,161,105,.35);background:rgba(56,161,105,.12)}
+    .slotBody{padding:10px 12px}
+    .preview{
+      width:100%;border-radius:12px;border:1px solid rgba(255,255,255,.10);
+      display:block;max-height:280px;object-fit:contain;background: rgba(0,0,0,.25);
+    }
+    .placeholder{
+      border:1px dashed rgba(255,255,255,.18);
+      border-radius:12px;
+      padding:12px;
+      color:var(--muted);
+      font-size:12px;
+      line-height:1.6;
+    }
+    .slotActions{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
+    .btn.small{padding:10px 12px;font-size:12px;font-weight:900}
+
+    .footer{
+      position:fixed;left:0;right:0;bottom:0;
+      background: rgba(11,16,32,.80);
+      backdrop-filter: blur(12px);
+      border-top:1px solid var(--line);
+      padding:10px 14px;z-index:20;
+    }
+    .footer .actions{max-width:980px;margin:0 auto;display:grid;gap:10px;grid-template-columns:1fr 1fr}
+
+    .log{
+      margin-top:12px;
+      border:1px solid var(--line);
+      background: rgba(0,0,0,.18);
+      border-radius:14px;
+      padding:10px 12px;
+      color:var(--muted);
+      font-size:12px;
+      line-height:1.55;
+      white-space:pre-wrap;
+      word-break:break-word;
+    }
+
+    input[type="file"]{display:none}
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="appname">スマスロ　ハナビ設定解析ツール（添付→反映テスト）</div>
+    <div class="row">
+      <span class="pill" id="statusPill">未完了: 0/3</span>
+      <a class="btn small" href="javascript:void(0)" onclick="resetAll()">リセット</a>
+    </div>
+  </div>
+
+  <div class="wrap">
+    <div class="grid">
+      <div class="card">
+        <div class="hd">
+          <h2>スクショ添付 → 反映（安定版）</h2>
+          <span class="muted">labelで確実発火</span>
+        </div>
+        <div class="bd">
+          <!-- ここが重要：labelタップでピッカーを開く -->
+          <label class="btn primary" for="file_many">スクショをまとめて追加</label>
+          <span class="pill">複数選択</span>
+
+          <div class="helper">
+            選択後すぐにプレビューへ反映します。揃うと「解析する」が有効になります。
+          </div>
+
+          <div class="note">※ゲーム数が少ない場合、推定結果は変化する可能性があります。</div>
+
+          <div style="height:12px"></div>
+          <div id="missingBar" class="bar"></div>
+
+          <div class="slots">
+            <div class="slot">
+              <div class="slotHead"><div><b>基本情報</b> <small>総G / BB / RB</small></div><span class="tag" id="tag_basic">未セット</span></div>
+              <div class="slotBody">
+                <div id="box_basic" class="placeholder">未セット</div>
+                <div class="slotActions">
+                  <label class="btn small" for="file_one_basic">この枠だけ差し替え</label>
+                  <a class="btn small" href="javascript:void(0)" onclick="clearSlot('basic')">削除</a>
+                </div>
+              </div>
+            </div>
+
+            <div class="slot">
+              <div class="slotHead"><div><b>通常時小役</b> <small>風鈴 / 氷</small></div><span class="tag" id="tag_normal">未セット</span></div>
+              <div class="slotBody">
+                <div id="box_normal" class="placeholder">未セット</div>
+                <div class="slotActions">
+                  <label class="btn small" for="file_one_normal">この枠だけ差し替え</label>
+                  <a class="btn small" href="javascript:void(0)" onclick="clearSlot('normal')">削除</a>
+                </div>
+              </div>
+            </div>
+
+            <div class="slot">
+              <div class="slotHead"><div><b>RT・BB・RB中</b> <small>RTはずれ / 示唆</small></div><span class="tag" id="tag_rt">未セット</span></div>
+              <div class="slotBody">
+                <div id="box_rt" class="placeholder">未セット</div>
+                <div class="slotActions">
+                  <label class="btn small" for="file_one_rt">この枠だけ差し替え</label>
+                  <a class="btn small" href="javascript:void(0)" onclick="clearSlot('rt')">削除</a>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="log" id="log">LOG: ここに動作ログが出ます</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="hd">
+          <h2>解析（モック）</h2>
+          <span class="muted">有効化確認</span>
+        </div>
+        <div class="bd">
+          <div class="bar ok" id="readyBar" style="display:none">3種類のスクショが揃いました。解析できます。</div>
+          <div class="helper">目的は「添付→反映→不足→解析ボタン有効化」の実機テストです。</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="footer">
+    <div class="actions">
+      <button class="btn primary disabled" id="analyzeBtn" type="button" onclick="analyze()">解析する（モック）</button>
+      <label class="btn" for="file_many">追加で選ぶ</label>
+    </div>
+  </div>
+
+  <!-- inputs -->
+  <input id="file_many" type="file" accept="image/*" multiple />
+  <input id="file_one_basic" type="file" accept="image/*" />
+  <input id="file_one_normal" type="file" accept="image/*" />
+  <input id="file_one_rt" type="file" accept="image/*" />
+
+  <script>
+    const state = { basic:null, normal:null, rt:null };
+
+    function log(msg){
+      const el = document.getElementById("log");
+      const t = new Date();
+      const hh = String(t.getHours()).padStart(2,'0');
+      const mm = String(t.getMinutes()).padStart(2,'0');
+      const ss = String(t.getSeconds()).padStart(2,'0');
+      el.textContent += `\n[${hh}:${mm}:${ss}] ${msg}`;
+      el.scrollTop = el.scrollHeight;
+    }
+
+    function setTag(kind, ok){
+      const tag = document.getElementById("tag_"+kind);
+      tag.className = "tag " + (ok ? "good" : "");
+      tag.textContent = ok ? "セット済み" : "未セット";
+    }
+
+    function setBox(kind, file){
+      state[kind] = file;
+      const box = document.getElementById("box_"+kind);
+      box.className = "";
+      box.innerHTML = "";
+      const img = document.createElement("img");
+      img.className = "preview";
+      img.alt = "preview";
+      img.src = URL.createObjectURL(file);
+      box.appendChild(img);
+      setTag(kind, true);
+      log(`${kind} に反映: ${file.name} (${Math.round(file.size/1024)}KB)`);
+    }
+
+    function clearSlot(kind){
+      state[kind] = null;
+      const box = document.getElementById("box_"+kind);
+      box.className = "placeholder";
+      box.textContent = "未セット";
+      setTag(kind, false);
+      updateUI();
+      log(`${kind} を削除`);
+    }
+
+    function resetAll(){
+      ["basic","normal","rt"].forEach(clearSlot);
+      document.getElementById("log").textContent = "LOG: ここに動作ログが出ます";
+      log("リセット");
+    }
+
+    function assignSequential(files){
+      for(const f of files){
+        if(!state.basic){ setBox("basic", f); continue; }
+        if(!state.normal){ setBox("normal", f); continue; }
+        if(!state.rt){ setBox("rt", f); continue; }
+        log(`余剰: ${f.name}（3枠が埋まっているため無視）`);
+      }
+    }
+
+    function updateUI(){
+      const done = ["basic","normal","rt"].filter(k => !!state[k]).length;
+      document.getElementById("statusPill").textContent = `未完了: ${done}/3`;
+
+      const missing = [];
+      if(!state.basic) missing.push("基本情報");
+      if(!state.normal) missing.push("通常時小役");
+      if(!state.rt) missing.push("RT・BB・RB中");
+
+      const bar = document.getElementById("missingBar");
+      const ready = document.getElementById("readyBar");
+      if(missing.length){
+        bar.style.display = "block";
+        bar.innerHTML = `不足：${missing.join("／")}<br>不足画面のスクショを追加してください。`;
+        ready.style.display = "none";
+      }else{
+        bar.style.display = "none";
+        ready.style.display = "block";
+      }
+
+      const btn = document.getElementById("analyzeBtn");
+      if(done === 3){
+        btn.classList.remove("disabled");
+        btn.disabled = false;
+      }else{
+        btn.classList.add("disabled");
+        btn.disabled = true;
+      }
+    }
+
+    function analyze(){
+      alert("（モック）3種類そろいました。実アプリではここでOCR→解析→結果表示へ進みます。");
+      log("解析ボタン押下（モック）");
+    }
+
+    // ===== 重要：changeハンドラは“1回だけ”設定（iOSで安定） =====
+    document.getElementById("file_many").addEventListener("change", (e) => {
+      const files = Array.from(e.target.files || []);
+      log(`file_many change: ${files.length}枚`);
+      if(!files.length) return;
+      assignSequential(files);
+      updateUI();
+      e.target.value = ""; // 同じ画像を選び直せるようにクリア
+    });
+
+    document.getElementById("file_one_basic").addEventListener("change", (e) => {
+      const f = (e.target.files && e.target.files[0]) || null;
+      log(`file_one_basic change: ${f ? f.name : "なし"}`);
+      if(!f) return;
+      setBox("basic", f); updateUI(); e.target.value="";
+    });
+    document.getElementById("file_one_normal").addEventListener("change", (e) => {
+      const f = (e.target.files && e.target.files[0]) || null;
+      log(`file_one_normal change: ${f ? f.name : "なし"}`);
+      if(!f) return;
+      setBox("normal", f); updateUI(); e.target.value="";
+    });
+    document.getElementById("file_one_rt").addEventListener("change", (e) => {
+      const f = (e.target.files && e.target.files[0]) || null;
+      log(`file_one_rt change: ${f ? f.name : "なし"}`);
+      if(!f) return;
+      setBox("rt", f); updateUI(); e.target.value="";
+    });
+
+    updateUI();
+    log("初期化完了");
+  </script>
+</body>
+</html>
